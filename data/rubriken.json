@@ -1,0 +1,32 @@
+[
+  {
+    "slug": "russland-ukraine-krieg",
+    "name": "Russland-Ukraine-Krieg",
+    "icon": "🕊️",
+    "description": "Hintergrund und Verlauf des Krieges zwischen Russland und der Ukraine – mit historischem Kontext."
+  },
+  {
+    "slug": "europaeische-union",
+    "name": "Europäische Union",
+    "icon": "🇪🇺",
+    "description": "Wie die EU entstanden ist, welche Organe sie hat und wie Entscheidungen getroffen werden."
+  },
+  {
+    "slug": "bundestag-gesetzgebung",
+    "name": "Bundestag & Gesetzgebung",
+    "icon": "🏛️",
+    "description": "Wie der Bundestag gewählt wird und wie in Deutschland Gesetze entstehen."
+  },
+  {
+    "slug": "deutschland",
+    "name": "Deutschland",
+    "icon": "🇩🇪",
+    "description": "Meldungen zur Innenpolitik in Deutschland."
+  },
+  {
+    "slug": "international",
+    "name": "International",
+    "icon": "🌍",
+    "description": "Meldungen zur internationalen Politik."
+  }
+]

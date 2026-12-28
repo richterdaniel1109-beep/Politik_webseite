@@ -1,0 +1,50 @@
+[
+  {
+    "id": "m-001",
+    "headline": "Beispielmeldung: Bundestag berät über einen Gesetzentwurf",
+    "published_at": "2026-12-27T17:45:00",
+    "article_slug": "beispiel-bundestag-beratet-gesetzentwurf",
+    "rubrik": "deutschland",
+    "is_sample": true
+  },
+  {
+    "id": "m-002",
+    "headline": "Beispielmeldung: EU-Staaten treffen sich zu Beratungen",
+    "published_at": "2026-12-27T12:10:00",
+    "article_slug": "beispiel-eu-staaten-treffen-sich-zu-beratungen",
+    "rubrik": "europaeische-union",
+    "is_sample": true
+  },
+  {
+    "id": "m-003",
+    "headline": "Beispielmeldung: Gespräche zum Krieg in der Ukraine",
+    "published_at": "2026-12-26T19:30:00",
+    "article_slug": "beispiel-gespraeche-zum-krieg-in-der-ukraine",
+    "rubrik": "russland-ukraine-krieg",
+    "is_sample": true
+  },
+  {
+    "id": "m-004",
+    "headline": "Neue Erklärung: Russland-Ukraine-Krieg – Wie es dazu kam",
+    "published_at": "2026-12-20T09:00:00",
+    "article_slug": "russland-ukraine-krieg-historischer-kontext",
+    "rubrik": "russland-ukraine-krieg",
+    "is_sample": true
+  },
+  {
+    "id": "m-005",
+    "headline": "Beispielmeldung: Internationale Konferenz zu globalen Themen",
+    "published_at": "2026-12-26T08:15:00",
+    "article_slug": "beispiel-internationale-konferenz",
+    "rubrik": "international",
+    "is_sample": true
+  },
+  {
+    "id": "m-006",
+    "headline": "Neue Erklärung: Die Europäische Union – Grundlagen einfach erklärt",
+    "published_at": "2026-12-18T10:00:00",
+    "article_slug": "eu-grundlagen-wie-die-eu-funktioniert",
+    "rubrik": "europaeische-union",
+    "is_sample": true
+  }
+]
