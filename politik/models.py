@@ -15,6 +15,22 @@ RATING_CRITERIA: dict[str, str] = {
 ARTICLE_KINDS = ("meldung", "erklaerung")
 
 
+def normalize_tags(values) -> tuple[str, ...]:
+    """Entfernt leere und doppelte Themen (ohne Beachtung der Groß-/Kleinschreibung)."""
+    if not values:
+        return ()
+    if isinstance(values, str):
+        values = [values]
+    result: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        tag = str(value).strip()
+        if tag and tag.casefold() not in seen:
+            seen.add(tag.casefold())
+            result.append(tag)
+    return tuple(result)
+
+
 def parse_datetime(value: str) -> datetime:
     """Liest ISO-Zeitstempel (auch mit 'Z')."""
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -44,6 +60,8 @@ class Article:
     sources: tuple[str, ...] = ()
     tags: tuple[str, ...] = ()
     is_sample: bool = True
+    author: str = "Redaktion"
+    image: str | None = None  # URL oder Pfad eines vorhandenen Bildes
 
     @classmethod
     def from_dict(cls, data: dict) -> "Article":
@@ -61,8 +79,10 @@ class Article:
             published_at=parse_datetime(data["published_at"]),
             updated_at=parse_datetime(updated) if updated else None,
             sources=tuple(data.get("sources", [])),
-            tags=tuple(data.get("tags", [])),
+            tags=normalize_tags(list(normalize_tags(data.get("tags"))) + list(normalize_tags(data.get("themen")))),
             is_sample=bool(data.get("is_sample", True)),
+            author=str(data.get("author") or "Redaktion"),
+            image=str(data["image"]).strip() if data.get("image") else None,
         )
 
 

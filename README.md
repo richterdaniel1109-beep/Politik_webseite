@@ -24,6 +24,9 @@ zu politischen Geschehnissen – in einfacher, nüchterner Sprache, faktenbasier
   und Anzahl der Bewertungen.
 - **Artikel teilen:** Jeder Artikel hat einen eigenen Link (`?artikel=<slug>`), der direkt den
   Artikel öffnet. Teilen per Link kopieren, WhatsApp, X oder E-Mail.
+- **Artikel speichern:** Die Schaltfläche **Speichern** merkt sich einen Artikel für die aktuelle Sitzung.
+  Die gespeicherten Artikel stehen unter **Gespeichert**. Beim Neuladen oder Schließen der Seite gehen sie verloren.
+- **Weiterlesen:** Jede Artikelseite zeigt den nächsten Artikel, verwandte Artikel und anklickbare Themen.
 - **Suche und Filter** in den Erklärungen.
 - **Responsives Design** für Desktop und Smartphone.
 - **Keine Registrierung, kein Newsletter.**
@@ -46,6 +49,7 @@ Politik_webseite/
 ├── politik/
 │   ├── config.py                   # Einstellungen (Umgebungsvariablen / st.secrets)
 │   ├── models.py                   # Datenklassen: Article, NewsItem, Rubrik, Rating, RatingSummary
+│   ├── bookmarks.py                # Gespeicherte Artikel einer Sitzung
 │   ├── services.py                 # Fachlogik: Artikel-Dienst, Bewertungen, Teilen-Links
 │   ├── sources/                    # Datenquellen
 │   │   ├── base.py                 #   Schnittstelle ContentSource
@@ -60,6 +64,8 @@ Politik_webseite/
 │   │   └── sqlite_store.py         #   SQLite-Datenbank
 │   └── ui/                         # Oberfläche (nur Darstellung)
 │       ├── styles.py               #   CSS, responsiv
+│       ├── article_extras.py       #   Speichern, Teilen, nächster Artikel, verwandte Inhalte
+│       ├── browser.py              #   Interne Navigation ohne Neuladen
 │       ├── components.py           #   Bausteine: Ticker, Karten, Sterne, Teilen
 │       └── pages.py                #   Seiten: Start, Meldungen, Erklärungen, Rubriken, Artikel
 └── tests/
@@ -147,6 +153,7 @@ JSON-Datei oder SQLite-Datenbank liegen, können bei einem Neustart oder Neu-Dep
       Neutralität und Zuordnung zu Rubriken als `ProcessingPipeline`
       (`politik/processing/`).
 - [ ] **Dauerhafte Speicherung** der Bewertungen in einer externen Datenbank.
+- [ ] **Dauerhaft gespeicherte Artikel** über eine Sitzung hinaus.
 - [ ] Weitere Rubriken und Erklärungen.
 - [ ] Zeitgesteuerte Aktualisierung der Meldungen.
 

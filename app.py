@@ -11,6 +11,7 @@ from politik.config import APP_NAME, APP_TAGLINE, SAMPLE_LABEL, Settings
 from politik.services import ARTICLE_PARAM, ArticleService, RatingService, detect_base_url
 from politik.ui import pages
 from politik.ui.components import notify_latest, render_header, render_navigation, render_ticker
+from politik.ui.browser import install_browser_bridge
 from politik.ui.styles import inject_css
 
 st.set_page_config(
@@ -29,6 +30,7 @@ def load_services() -> tuple[Settings, ArticleService, RatingService]:
 
 def main() -> None:
     inject_css()
+    install_browser_bridge()
     settings, service, ratings = load_services()
 
     slug = st.query_params.get(ARTICLE_PARAM)
@@ -43,6 +45,8 @@ def main() -> None:
         article = service.article_by_slug(slug)
         if article is not None:
             active_rubrik = article.rubrik
+    elif "thema" in st.query_params:
+        active_page = None
     elif "rubrik" in st.query_params:
         active_page = None
         active_rubrik = st.query_params.get("rubrik")
@@ -73,6 +77,8 @@ def main() -> None:
             pages.page_not_found(slug)
         else:
             pages.page_article(article, service, ratings, detect_base_url(settings.base_url))
+    elif "thema" in st.query_params:
+        pages.page_tag(service, ratings, st.query_params.get("thema", ""))
     elif "rubrik" in st.query_params:
         pages.page_rubriken(service, ratings)
     elif page == "meldungen":
@@ -81,6 +87,8 @@ def main() -> None:
         pages.page_erklaerungen(service, ratings)
     elif page == "rubriken":
         pages.page_rubriken(service, ratings)
+    elif page == "gespeichert":
+        pages.page_saved(service, ratings)
     else:
         pages.page_start(service, ratings)
 

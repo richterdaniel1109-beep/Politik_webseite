@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import streamlit as st
 
+from politik.bookmarks import Bookmarks
 from politik.config import SAMPLE_LABEL
 from politik.models import RATING_CRITERIA, Article
-from politik.services import ARTICLE_PARAM, ArticleService, RatingService, article_url, share_links
+from politik.services import ARTICLE_PARAM, ArticleService, RatingService
 from politik.ui import components as c
+from politik.ui.article_extras import render_article_actions, render_article_aside
 
 PAGES = {
     "start": "Startseite",
     "meldungen": "Aktuelle Meldungen",
     "erklaerungen": "Erklärungen",
     "rubriken": "Rubriken",
+    "gespeichert": "Gespeichert",
 }
 
 
@@ -114,45 +117,81 @@ def page_article(article: Article, service: ArticleService, ratings: RatingServi
             del st.query_params[ARTICLE_PARAM]
         st.rerun()
 
-    kind_label = "Erklärung" if article.kind == "erklaerung" else "Meldung"
-    st.markdown(
-        f'<div class="pw-article"><span class="pw-rubrik">{c.esc(service.rubrik_name(article.rubrik))}</span> '
-        f'<span class="pw-meta">· {kind_label}</span> {c.sample_badge(article.is_sample)}</div>',
-        unsafe_allow_html=True,
-    )
-    st.title(article.title)
-    meta = f"Veröffentlicht am {c.format_datetime(article.published_at)}"
-    if article.updated_at:
-        meta += f" · Aktualisiert am {c.format_datetime(article.updated_at)}"
-    st.caption(meta)
-    if article.is_sample:
-        st.info(f"Dieser Inhalt gehört zu den {SAMPLE_LABEL} und dient der Demonstration der Seite.")
-    if article.summary:
-        st.markdown(f"**{article.summary}**")
-    st.markdown(article.body)
+    with st.container(key="pw-article-layout"):
+        main_col, side_col = st.columns([2.1, 1], gap="large")
 
-    if article.sources:
-        with st.expander("Quellen und Grundlagen"):
-            for source in article.sources:
-                st.markdown(f"- {source}")
+    with main_col:
+        kind_label = "Erklärung" if article.kind == "erklaerung" else "Meldung"
+        st.markdown(
+            f'<div class="pw-article"><span class="pw-rubrik">{c.esc(service.rubrik_name(article.rubrik))}</span> '
+            f'<span class="pw-meta">· {kind_label}</span> {c.sample_badge(article.is_sample)}</div>',
+            unsafe_allow_html=True,
+        )
+        st.title(article.title)
+        meta = f"{article.author} · Veröffentlicht am {c.format_datetime(article.published_at)}"
+        if article.updated_at:
+            meta += f" · Aktualisiert am {c.format_datetime(article.updated_at)}"
+        st.caption(meta)
 
-    st.divider()
-    left, right = st.columns(2)
-    with left:
+        render_article_actions(article, base_url)
+
+        if article.is_sample:
+            st.info(f"Dieser Inhalt gehört zu den {SAMPLE_LABEL} und dient der Demonstration der Seite.")
+        if article.summary:
+            st.markdown(f"**{article.summary}**")
+        st.markdown(article.body)
+
+        if article.sources:
+            with st.expander("Quellen und Grundlagen"):
+                for source in article.sources:
+                    st.markdown(f"- {source}")
+
+        st.divider()
         st.markdown("#### Bewertung")
         c.render_rating_summary(ratings.summary(article.slug))
         st.caption("Gesamtsterne = Durchschnitt aus Verständlichkeit, Ausgewogenheit/Neutralität und Faktengehalt.")
-    with right:
-        st.markdown("#### Artikel teilen")
-        c.render_share(share_links(article_url(base_url, article.slug), article.title))
+        _rating_form(article, ratings)
 
-    _rating_form(article, ratings)
+    with side_col:
+        render_article_aside(article, service)
 
-    related = service.related(article)
-    if related:
-        st.divider()
-        st.markdown("#### Mehr aus dieser Rubrik")
-        _grid(related, service, ratings, per_row=min(3, len(related)))
+
+def page_tag(service: ArticleService, ratings: RatingService, tag: str) -> None:
+    st.subheader(f"Thema: {tag}")
+    articles = service.articles_by_tag(tag)
+    if not articles:
+        st.info("Zu diesem Thema wurden keine Artikel gefunden.")
+    else:
+        st.caption(f"{len(articles)} Artikel zu diesem Thema.")
+        _grid(articles, service, ratings)
+    st.markdown('<a class="pw-text-link" href="?" target="_self">Zur Startseite</a>', unsafe_allow_html=True)
+
+
+def page_saved(service: ArticleService, ratings: RatingService) -> None:
+    st.subheader("Gespeicherte Artikel")
+    st.caption(
+        "Gespeicherte Artikel bleiben nur während der aktuellen Sitzung erhalten. "
+        "Eine dauerhafte Speicherung ist für später geplant."
+    )
+    bookmarks = Bookmarks(st.session_state)
+    articles = bookmarks.articles(service)
+    if not articles:
+        st.info("Sie haben noch keine Artikel gespeichert. Öffnen Sie einen Artikel und wählen Sie „Speichern“.")
+        return
+    for article in articles:
+        with st.container(border=True):
+            st.markdown(
+                f'<div class="pw-card-title"><a href="{c.esc(c.article_href(article.slug))}" target="_self">'
+                f'{c.esc(article.title)}</a></div>'
+                f'<div class="pw-meta">{c.esc(service.rubrik_name(article.rubrik))} · '
+                f'{c.esc(c.format_date(article.published_at))}</div>',
+                unsafe_allow_html=True,
+            )
+            st.button(
+                "Entfernen",
+                key=f"remove-bookmark-{article.slug}",
+                on_click=lambda slug=article.slug: Bookmarks(st.session_state).remove(slug),
+            )
 
 
 def page_not_found(slug: str) -> None:

@@ -78,9 +78,50 @@ class ArticleService:
                 result.append(article)
         return result
 
-    def related(self, article: Article, limit: int = 3) -> list[Article]:
-        same = [a for a in self.articles() if a.slug != article.slug and a.rubrik == article.rubrik]
-        return same[:limit]
+    def articles_by_tag(self, tag: str | None) -> list[Article]:
+        """Artikel mit genau diesem Thema, neueste zuerst."""
+        if not tag or not tag.strip():
+            return []
+        wanted = tag.strip().casefold()
+        matches = [
+            a for a in self.articles()
+            if any(t.casefold() == wanted for t in a.tags)
+        ]
+        return sorted(matches, key=lambda a: a.published_at, reverse=True)
+
+    def related(self, article: Article, limit: int = 4, exclude: tuple[str, ...] = ()) -> list[Article]:
+        """Verwandte Artikel nach gemeinsamer Rubrik und gemeinsamen Themen.
+
+        Gibt es zu wenige Treffer, wird mit den neuesten übrigen Artikeln aufgefüllt.
+        """
+        if limit <= 0:
+            return []
+        own_tags = {t.casefold() for t in article.tags}
+        skipped = {article.slug, *exclude}
+        candidates = [a for a in self.articles() if a.slug not in skipped]
+
+        def score(other: Article) -> int:
+            shared = len(own_tags & {t.casefold() for t in other.tags})
+            same_rubrik = 3 if other.rubrik and other.rubrik == article.rubrik else 0
+            return same_rubrik + 2 * shared
+
+        candidates.sort(key=lambda a: (score(a), a.published_at), reverse=True)
+        return candidates[:limit]
+
+    def next_article(self, article: Article) -> Article | None:
+        """Nächster Artikel derselben Rubrik (neueste zuerst, danach von vorn).
+
+        Ist der Artikel der einzige seiner Rubrik, gilt die Reihenfolge aller Artikel.
+        """
+        everything = sorted(self.articles(), key=lambda a: a.published_at, reverse=True)
+        same = [a for a in everything if a.rubrik == article.rubrik]
+        pool = same if len(same) > 1 else everything
+        slugs = [a.slug for a in pool]
+        if article.slug not in slugs:
+            return next((a for a in everything if a.slug != article.slug), None)
+        if len(pool) <= 1:
+            return None
+        return pool[(slugs.index(article.slug) + 1) % len(pool)]
 
     # --- Meldungen ----------------------------------------------------
     def news(self, limit: int | None = None) -> list[NewsItem]:
