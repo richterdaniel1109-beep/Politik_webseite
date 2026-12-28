@@ -123,6 +123,26 @@ class ArticleService:
             return None
         return pool[(slugs.index(article.slug) + 1) % len(pool)]
 
+    def best_rated(self, ratings: "RatingService", limit: int = 4) -> list[tuple[Article, RatingSummary]]:
+        """Artikel mit Bewertungen, beste Gesamtnote zuerst.
+
+        Ohne Bewertungen bleibt die Liste leer.
+        """
+        if limit <= 0:
+            return []
+        articles = self.articles()
+        summaries = ratings.summaries([a.slug for a in articles])
+        rated = [
+            (article, summaries[article.slug])
+            for article in articles
+            if article.slug in summaries and summaries[article.slug].count
+        ]
+        rated.sort(
+            key=lambda pair: (pair[1].overall or 0, pair[1].count, pair[0].published_at),
+            reverse=True,
+        )
+        return rated[:limit]
+
     # --- Meldungen ----------------------------------------------------
     def news(self, limit: int | None = None) -> list[NewsItem]:
         items = self.source.load_news()

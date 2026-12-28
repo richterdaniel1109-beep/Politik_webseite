@@ -9,7 +9,8 @@ from urllib.parse import urlencode
 import streamlit as st
 
 from politik.config import SAMPLE_LABEL
-from politik.models import RATING_CRITERIA, Article, NewsItem, RatingSummary
+from politik.images import image_alt, image_caption_html, public_image_src
+from politik.models import RATING_CRITERIA, Article, NewsItem, RatingSummary, reading_minutes
 from politik.services import ARTICLE_PARAM, ShareLinks
 
 WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
@@ -111,14 +112,39 @@ def render_news_list(news: list[NewsItem], rubrik_name) -> None:
     st.markdown("".join(rows), unsafe_allow_html=True)
 
 
-def render_article_card(article: Article, rubrik_name: str, summary: RatingSummary | None) -> None:
+def kicker_html(article: Article, rubrik_name: str) -> str:
     kind_label = "Erklärung" if article.kind == "erklaerung" else "Meldung"
+    return (
+        f'<span class="pw-kicker">{esc(rubrik_name)}</span>'
+        f'<span class="pw-kicker-kind">{esc(kind_label)}</span>'
+    )
+
+
+def reading_label(article: Article) -> str:
+    minutes = reading_minutes(article)
+    return f"{minutes} Min. Lesezeit"
+
+
+def card_image_html(article: Article) -> str:
+    src = public_image_src(article.image)
+    if not src:
+        return ""
+    return (
+        f'<figure class="pw-card-figure">'
+        f'<a href="{esc(article_href(article.slug))}" target="_self">'
+        f'<img class="pw-card-image" src="{esc(src)}" alt="{esc(image_alt(article))}" loading="lazy"></a>'
+        f'{image_caption_html(article)}</figure>'
+    )
+
+
+def render_article_card(article: Article, rubrik_name: str, summary: RatingSummary | None) -> None:
     with st.container(border=True):
         st.markdown(
             f"""
+            {card_image_html(article)}
             <div>
-              <span class="pw-rubrik">{esc(rubrik_name)}</span>
-              <span class="pw-meta"> · {kind_label} · {esc(format_date(article.published_at))}</span>
+              {kicker_html(article, rubrik_name)}
+              <span class="pw-meta"> · {esc(format_date(article.published_at))} · {esc(reading_label(article))}</span>
               {sample_badge(article.is_sample)}
             </div>
             <div class="pw-card-title"><a href="{esc(article_href(article.slug))}" target="_self">{esc(article.title)}</a></div>

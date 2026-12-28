@@ -74,7 +74,7 @@ _bridge = st.components.v2.component("pw_browser_bridge", js=_JS)
 
 def apply_navigation(query: str) -> None:
     """Übernimmt die Parameter eines internen Links in die aktuelle Sitzung."""
-    allowed = {"artikel", "rubrik", "seite", "thema"}
+    allowed = {"artikel", "rubrik", "seite", "thema", "suche"}
     params = {k: v for k, v in parse_qsl(query, keep_blank_values=False) if k in allowed}
     st.query_params.from_dict(params)
 

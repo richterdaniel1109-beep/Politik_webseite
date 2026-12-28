@@ -9,7 +9,8 @@ from politik.config import SAMPLE_LABEL
 from politik.models import RATING_CRITERIA, Article
 from politik.services import ARTICLE_PARAM, ArticleService, RatingService
 from politik.ui import components as c
-from politik.ui.article_extras import render_article_actions, render_article_aside
+from politik.images import image_alt, image_caption_html, public_image_src
+from politik.ui.article_extras import render_article_actions, render_article_aside, tag_href
 
 PAGES = {
     "start": "Startseite",
@@ -32,19 +33,82 @@ def _grid(articles: list[Article], service: ArticleService, ratings: RatingServi
                 c.render_article_card(article, service.rubrik_name(article.rubrik), summaries.get(article.slug))
 
 
+def _hero(article: Article, service: ArticleService) -> None:
+    src = public_image_src(article.image)
+    image = ""
+    if src:
+        image = (
+            f'<figure class="pw-hero-figure">'
+            f'<a href="{c.esc(c.article_href(article.slug))}" target="_self">'
+            f'<img class="pw-hero-image" src="{c.esc(src)}" alt="{c.esc(image_alt(article))}"></a>'
+            f'{image_caption_html(article)}</figure>'
+        )
+    st.markdown(
+        f'<article class="pw-hero">{image}'
+        f'<div class="pw-hero-kicker">{c.kicker_html(article, service.rubrik_name(article.rubrik))} '
+        f'{c.sample_badge(article.is_sample)}</div>'
+        f'<h2 class="pw-hero-title"><a href="{c.esc(c.article_href(article.slug))}" target="_self">'
+        f'{c.esc(article.title)}</a></h2>'
+        f'<p class="pw-hero-summary">{c.esc(article.summary)}</p>'
+        f'<div class="pw-meta">{c.esc(article.author)} · {c.esc(c.format_date(article.published_at))} · '
+        f'{c.esc(c.reading_label(article))}</div></article>',
+        unsafe_allow_html=True,
+    )
+
+
+def _best_rated_block(service: ArticleService, ratings: RatingService) -> None:
+    rated = service.best_rated(ratings, limit=4)
+    st.markdown('<div class="pw-rail-title">Am besten bewertet</div>', unsafe_allow_html=True)
+    if not rated:
+        st.caption("Noch keine Bewertungen. Die neuesten Artikel:")
+        items = [(a, None) for a in sorted(service.articles(), key=lambda a: a.published_at, reverse=True)[:4]]
+    else:
+        items = rated
+    rows = []
+    for index, (article, summary) in enumerate(items, start=1):
+        score = ""
+        if summary and summary.count:
+            score = f'<div class="pw-meta">{c.stars_html(summary.overall)} · {summary.count} Bewertung(en)</div>'
+        rows.append(
+            f'<li><span class="pw-rank">{index}</span><div>'
+            f'<a class="pw-aside-headline" href="{c.esc(c.article_href(article.slug))}" target="_self">'
+            f'{c.esc(article.title)}</a>'
+            f'<div class="pw-meta">{c.esc(service.rubrik_name(article.rubrik))} · '
+            f'{c.esc(c.reading_label(article))}</div>{score}</div></li>'
+        )
+    st.markdown(f'<ol class="pw-rank-list">{"".join(rows)}</ol>', unsafe_allow_html=True)
+
+
 def page_start(service: ArticleService, ratings: RatingService) -> None:
-    st.subheader("Aktuelle Meldungen")
-    st.caption(f"Alle Meldungen sind derzeit {SAMPLE_LABEL}. Automatische Quellen folgen später.")
-    c.render_news_list(service.news(limit=5), service.rubrik_name)
+    articles = sorted(service.articles(), key=lambda a: a.published_at, reverse=True)
+    if not articles:
+        st.info("Keine Artikel vorhanden.")
+        return
+    lead, rest = articles[0], articles[1:]
+    main_col, side_col = st.columns([2.15, 1], gap="large")
+    with main_col:
+        st.markdown('<div class="pw-section-label">Aufmacher</div>', unsafe_allow_html=True)
+        _hero(lead, service)
+        if rest:
+            st.markdown('<div class="pw-section-label">Weitere Artikel</div>', unsafe_allow_html=True)
+            _grid(rest, service, ratings)
+    with side_col:
+        with st.container(key="pw-home-rail"):
+            _best_rated_block(service, ratings)
+            st.markdown('<div class="pw-rail-title">Aktuelle Meldungen</div>', unsafe_allow_html=True)
+            st.caption(f"Alle Meldungen sind derzeit {SAMPLE_LABEL}.")
+            c.render_news_list(service.news(limit=5), service.rubrik_name)
 
-    st.subheader("Erklärungen mit Hintergrund")
-    st.caption("Politische Geschehnisse sachlich und in einfacher Sprache erklärt – ohne eigene Meinung.")
-    _grid(service.articles_by_kind("erklaerung"), service, ratings)
 
-    meldungen = service.articles_by_kind("meldung")
-    if meldungen:
-        st.subheader("Neueste Artikel")
-        _grid(meldungen, service, ratings)
+def page_search(service: ArticleService, ratings: RatingService, query: str) -> None:
+    query = (query or "").strip()
+    st.subheader("Suche")
+    if not query:
+        st.info("Bitte geben Sie einen Suchbegriff ein.")
+        return
+    results = service.search(query)
+    st.caption(f'{len(results)} Treffer für „{query}“.')
+    _grid(results, service, ratings)
 
 
 def page_meldungen(service: ArticleService, ratings: RatingService) -> None:
@@ -121,19 +185,38 @@ def page_article(article: Article, service: ArticleService, ratings: RatingServi
         main_col, side_col = st.columns([2.1, 1], gap="large")
 
     with main_col:
-        kind_label = "Erklärung" if article.kind == "erklaerung" else "Meldung"
+        rubrik_name = service.rubrik_name(article.rubrik)
         st.markdown(
-            f'<div class="pw-article"><span class="pw-rubrik">{c.esc(service.rubrik_name(article.rubrik))}</span> '
-            f'<span class="pw-meta">· {kind_label}</span> {c.sample_badge(article.is_sample)}</div>',
+            f'<nav class="pw-breadcrumb" aria-label="Brotkrumen">'
+            f'<a href="?" target="_self">Startseite</a><span>/</span>'
+            f'<a href="{c.esc(c.rubrik_href(article.rubrik))}" target="_self">{c.esc(rubrik_name)}</a>'
+            f'<span>/</span><span>{c.esc(article.title)}</span></nav>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            f'<div class="pw-article">{c.kicker_html(article, rubrik_name)} '
+            f'{c.sample_badge(article.is_sample)}</div>',
             unsafe_allow_html=True,
         )
         st.title(article.title)
-        meta = f"{article.author} · Veröffentlicht am {c.format_datetime(article.published_at)}"
+        meta = (
+            f"{article.author} · Veröffentlicht am {c.format_datetime(article.published_at)}"
+            f" · {c.reading_label(article)}"
+        )
         if article.updated_at:
             meta += f" · Aktualisiert am {c.format_datetime(article.updated_at)}"
         st.caption(meta)
 
         render_article_actions(article, base_url)
+
+        src = public_image_src(article.image)
+        if src:
+            st.markdown(
+                f'<figure class="pw-article-figure">'
+                f'<img class="pw-article-image" src="{c.esc(src)}" alt="{c.esc(image_alt(article))}">'
+                f'{image_caption_html(article)}</figure>',
+                unsafe_allow_html=True,
+            )
 
         if article.is_sample:
             st.info(f"Dieser Inhalt gehört zu den {SAMPLE_LABEL} und dient der Demonstration der Seite.")
@@ -213,5 +296,40 @@ und enthalten keine eigene Meinung.
 - Leserinnen und Leser können jeden Artikel nach drei Kriterien bewerten: **Verständlichkeit**, **Ausgewogenheit/Neutralität** und **Faktengehalt/Informationsqualität**.
 - Jeder Artikel hat einen eigenen Link und kann geteilt werden.
 - Es gibt **keine Registrierung** und **keinen Newsletter**.
+        """
+    )
+
+
+def page_impressum() -> None:
+    st.subheader("Impressum")
+    st.info(
+        "Dies ist ein Platzhalter. Ein vollständiges Impressum mit den Angaben nach § 5 DDG "
+        "wird ergänzt, bevor die Seite öffentlich betrieben wird."
+    )
+    st.markdown(
+        """
+**Politik einfach erklärt**
+
+Verantwortlich für den Inhalt: noch nicht angegeben.
+
+Kontakt: noch nicht angegeben.
+        """
+    )
+
+
+def page_datenschutz() -> None:
+    st.subheader("Datenschutz")
+    st.info(
+        "Dies ist ein Platzhalter. Eine vollständige Datenschutzerklärung wird ergänzt, "
+        "bevor die Seite öffentlich betrieben wird."
+    )
+    st.markdown(
+        """
+Die Seite verwendet derzeit **keine Registrierung** und **keinen Newsletter**.
+
+Gespeicherte Artikel bleiben nur in der aktuellen Browser-Sitzung erhalten.
+Bewertungen werden ohne Benutzerkonto gespeichert.
+
+Es werden keine Werbe- oder Tracking-Dienste eingebunden.
         """
     )

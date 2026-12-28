@@ -62,6 +62,10 @@ class Article:
     is_sample: bool = True
     author: str = "Redaktion"
     image: str | None = None  # URL oder Pfad eines vorhandenen Bildes
+    bild_quelle: str = ""  # Quelle bzw. bei KI-Bildern optional das Werkzeug
+    bild_lizenz: str = ""
+    bild_url_quelle: str = ""  # Seite, von der ein Netzbild stammt
+    ki_generiert: bool = False
 
     @classmethod
     def from_dict(cls, data: dict) -> "Article":
@@ -83,7 +87,17 @@ class Article:
             is_sample=bool(data.get("is_sample", True)),
             author=str(data.get("author") or "Redaktion"),
             image=str(data["image"]).strip() if data.get("image") else None,
+            bild_quelle=str(data.get("bild_quelle") or "").strip(),
+            bild_lizenz=str(data.get("bild_lizenz") or "").strip(),
+            bild_url_quelle=str(data.get("bild_url_quelle") or "").strip(),
+            ki_generiert=bool(data.get("ki_generiert", False)),
         )
+
+
+def reading_minutes(article: "Article", words_per_minute: int = 200) -> int:
+    """Geschätzte Lesezeit in Minuten, mindestens 1."""
+    words = len(f"{article.title} {article.summary} {article.body}".split())
+    return max(1, round(words / words_per_minute))
 
 
 @dataclass(frozen=True)

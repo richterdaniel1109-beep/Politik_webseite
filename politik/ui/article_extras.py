@@ -9,6 +9,7 @@ import streamlit as st
 from politik.bookmarks import Bookmarks
 from politik.models import Article
 from politik.services import ArticleService, article_url, share_links
+from politik.images import image_caption, public_image_src
 from politik.ui import components as c
 
 RUBRIK_COLORS = {
@@ -70,9 +71,13 @@ def _meta(article: Article) -> str:
 
 
 def _thumbnail(article: Article, service: ArticleService) -> str:
-    image = _safe_image(article.image)
+    image = public_image_src(article.image)
     if image:
-        return f'<img class="pw-thumb" src="{c.esc(image)}" alt="" loading="lazy">'
+        caption = image_caption(article)
+        cap = f'<span class="pw-thumb-caption">{c.esc(caption)}</span>' if caption else ""
+        return (
+            f'<span class="pw-thumb-wrap"><img class="pw-thumb" src="{c.esc(image)}" alt="" loading="lazy">{cap}</span>'
+        )
     start, end = RUBRIK_COLORS.get(article.rubrik, ("#1f3a5f", "#34577f"))
     return (
         f'<div class="pw-thumb pw-thumb-placeholder" style="background:linear-gradient(135deg,{start},{end});">'

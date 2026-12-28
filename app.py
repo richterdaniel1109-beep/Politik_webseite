@@ -47,6 +47,8 @@ def main() -> None:
             active_rubrik = article.rubrik
     elif "thema" in st.query_params:
         active_page = None
+    elif "suche" in st.query_params:
+        active_page = None
     elif "rubrik" in st.query_params:
         active_page = None
         active_rubrik = st.query_params.get("rubrik")
@@ -60,6 +62,19 @@ def main() -> None:
 
     with st.sidebar:
         st.markdown(f"### {APP_NAME}")
+        with st.form("pw-search-form", border=False):
+            suchbegriff = st.text_input(
+                "Suche",
+                value=st.query_params.get("suche", ""),
+                placeholder="Artikel suchen",
+                label_visibility="collapsed",
+            )
+            gesucht = st.form_submit_button("Suchen", width="stretch")
+        if gesucht:
+            st.query_params.clear()
+            if suchbegriff.strip():
+                st.query_params["suche"] = suchbegriff.strip()
+            st.rerun()
         render_navigation(pages.PAGES, rubriken, active_page, active_rubrik, layout="side")
         st.divider()
         st.caption(
@@ -79,6 +94,8 @@ def main() -> None:
             pages.page_article(article, service, ratings, detect_base_url(settings.base_url))
     elif "thema" in st.query_params:
         pages.page_tag(service, ratings, st.query_params.get("thema", ""))
+    elif "suche" in st.query_params:
+        pages.page_search(service, ratings, st.query_params.get("suche", ""))
     elif "rubrik" in st.query_params:
         pages.page_rubriken(service, ratings)
     elif page == "meldungen":
@@ -89,13 +106,26 @@ def main() -> None:
         pages.page_rubriken(service, ratings)
     elif page == "gespeichert":
         pages.page_saved(service, ratings)
+    elif page == "ueber":
+        pages.page_about()
+    elif page == "impressum":
+        pages.page_impressum()
+    elif page == "datenschutz":
+        pages.page_datenschutz()
     else:
         pages.page_start(service, ratings)
 
-    st.divider()
-    st.caption(
-        f"{APP_NAME} · Inhalte: {SAMPLE_LABEL} · Sachlich, neutral, verständlich · "
-        "Ohne Registrierung und ohne Newsletter"
+    st.markdown(
+        f'<footer class="pw-footer">'
+        f'<div>{APP_NAME} · Inhalte: {SAMPLE_LABEL} · Sachlich, neutral, verständlich</div>'
+        f'<nav aria-label="Fußzeile">'
+        f'<a href="?seite=ueber" target="_self">Über uns</a>'
+        f'<a href="?seite=impressum" target="_self">Impressum</a>'
+        f'<a href="?seite=datenschutz" target="_self">Datenschutz</a>'
+        f'</nav>'
+        f'<div class="pw-footer-note">Ohne Registrierung und ohne Newsletter</div>'
+        f'</footer>',
+        unsafe_allow_html=True,
     )
 
 main()
