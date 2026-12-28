@@ -32,7 +32,6 @@ class SampleSource(ContentSource):
                 slug=str(item["slug"]),
                 name=str(item["name"]),
                 description=str(item.get("description", "")),
-                icon=str(item.get("icon", "📁")),
             )
             for item in _read_json(self.data_dir / "rubriken.json")
         ]

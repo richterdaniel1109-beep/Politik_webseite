@@ -19,11 +19,6 @@ CSS = """
 
 /* Kopfbereich */
 .pw-header { display: flex; align-items: center; gap: .75rem; margin-bottom: .25rem; }
-.pw-logo {
-  width: 44px; height: 44px; border-radius: 12px; flex: 0 0 44px;
-  background: var(--pw-primary); color: #fff; display: flex; align-items: center;
-  justify-content: center; font-size: 1.4rem;
-}
 .pw-header .pw-title { font-size: 1.7rem !important; font-weight: 700; color: var(--pw-primary) !important; line-height: 1.2; margin: 0; padding: 0; }
 .pw-header .pw-tagline { color: var(--pw-muted); font-size: .95rem !important; margin: .1rem 0 0 0; padding: 0; }
 
@@ -91,6 +86,73 @@ div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 14px; }
 .pw-news-row a { color: inherit; text-decoration: none; font-weight: 500; }
 .pw-news-row a:hover { text-decoration: underline; color: var(--pw-primary); }
 
+
+/* Navigation: einheitliche Textnavigation wie auf Nachrichtenseiten */
+.pw-navigation { font-family: inherit; }
+.pw-nav ul {
+  list-style: none !important; margin: 0 !important; padding: 0 !important;
+}
+.pw-nav li { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+.pw-nav li::marker { content: none; }
+.pw-nav a.pw-nav-link,
+.pw-nav a.pw-nav-link:visited {
+  display: block; font-family: inherit; font-size: .92rem; font-weight: 500;
+  line-height: 1.3; color: #2b3442 !important; text-decoration: none !important;
+  transition: background-color .15s ease, color .15s ease;
+}
+.pw-nav a.pw-nav-link:hover { color: var(--pw-primary) !important; background: #e8eef6; }
+.pw-nav a.pw-nav-link:focus-visible {
+  outline: 2px solid var(--pw-primary); outline-offset: -2px;
+}
+.pw-nav-label {
+  color: var(--pw-muted); font-size: .72rem; font-weight: 650;
+  letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+}
+
+.pw-navigation-top {
+  margin: .6rem 0 .8rem 0;
+  border-top: 1px solid var(--pw-border);
+  border-bottom: 1px solid var(--pw-border);
+}
+.pw-nav-top { display: flex; align-items: center; gap: .6rem; }
+.pw-nav-top + .pw-nav-top { border-top: 1px solid var(--pw-border); }
+.pw-nav-top .pw-nav-label { flex: 0 0 5.6rem; }
+.pw-nav-top ul { display: flex; flex-wrap: wrap; align-items: stretch; }
+.pw-nav-top li + li { border-left: 1px solid var(--pw-border); }
+.pw-nav-top a.pw-nav-link {
+  padding: .6rem .75rem; white-space: nowrap;
+  box-shadow: inset 0 -2px 0 transparent;
+}
+.pw-nav-top a.pw-nav-link.is-active {
+  color: var(--pw-primary) !important; font-weight: 700;
+  background: #eef2f7; box-shadow: inset 0 -2px 0 var(--pw-primary);
+}
+
+.pw-nav-side { margin: 0 0 1.4rem 0; }
+.pw-nav-side .pw-nav-label { margin: 0 0 .4rem 0; padding: 0 .65rem; }
+.pw-nav-side ul { border-top: 1px solid var(--pw-border); }
+.pw-nav-side li { border-bottom: 1px solid var(--pw-border); }
+.pw-nav-side a.pw-nav-link {
+  padding: .6rem .65rem; border-left: 3px solid transparent;
+}
+.pw-nav-side a.pw-nav-link.is-active {
+  color: var(--pw-primary) !important; font-weight: 700;
+  background: #e3eaf3; border-left-color: var(--pw-primary);
+}
+
+@media (max-width: 640px) {
+  .pw-nav-top { display: block; }
+  .pw-nav-top .pw-nav-label { display: none; }
+  .pw-nav-top ul {
+    display: flex; flex-wrap: nowrap; overflow-x: auto;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .pw-nav-top ul::-webkit-scrollbar { display: none; }
+  .pw-nav-top li { flex: 0 0 auto; }
+  .pw-nav-top a.pw-nav-link { padding: .65rem .6rem; font-size: .86rem; }
+  .pw-nav-top li:first-child a.pw-nav-link { padding-left: .35rem; }
+}
+
 footer, #MainMenu { visibility: hidden; }
 
 /* Smartphone */
@@ -98,7 +160,6 @@ footer, #MainMenu { visibility: hidden; }
   .block-container { padding-left: .8rem; padding-right: .8rem; padding-top: 3.6rem; }
   .pw-header .pw-title { font-size: 1.3rem !important; }
   .pw-tagline { font-size: .85rem; }
-  .pw-logo { width: 38px; height: 38px; flex-basis: 38px; font-size: 1.2rem; }
   .pw-ticker { flex-direction: column; }
   .pw-ticker-label { padding: .35rem .8rem; }
   .pw-ticker-track { padding: .35rem 0; }

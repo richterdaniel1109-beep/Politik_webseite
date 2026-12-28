@@ -57,7 +57,6 @@ def render_header(title: str, tagline: str) -> None:
     st.markdown(
         f"""
         <div class="pw-header">
-          <div class="pw-logo">🏛️</div>
           <div>
             <p class="pw-title">{esc(title)}</p>
             <p class="pw-tagline">{esc(tagline)}</p>
@@ -80,7 +79,7 @@ def render_ticker(news: list[NewsItem]) -> None:
     st.markdown(
         f"""
         <div class="pw-ticker" role="marquee" aria-label="Aktuelle Meldungen">
-          <div class="pw-ticker-label">🔴 Aktuell · {SAMPLE_LABEL}</div>
+          <div class="pw-ticker-label">Aktuell · {SAMPLE_LABEL}</div>
           <div class="pw-ticker-track"><div class="pw-ticker-content"><div class="pw-ticker-group">{''.join(items)}</div><div class="pw-ticker-group" aria-hidden="true">{''.join(items)}</div></div></div>
         </div>
         """,
@@ -94,7 +93,7 @@ def notify_latest(news: list[NewsItem]) -> None:
         return
     latest = news[0]
     prefix = f"{SAMPLE_LABEL}: " if latest.is_sample else ""
-    st.toast(f"{prefix}{latest.headline}", icon="🔔")
+    st.toast(f"{prefix}{latest.headline}")
     st.session_state["pw_toast_shown"] = True
 
 
@@ -139,9 +138,9 @@ def render_share(links: ShareLinks) -> None:
     st.markdown(
         f"""
         <div class="pw-share">
-          <a href="{esc(links.whatsapp)}" target="_blank" rel="noopener">💬 WhatsApp</a>
-          <a href="{esc(links.x)}" target="_blank" rel="noopener">𝕏 X</a>
-          <a href="{esc(links.email)}">✉️ E-Mail</a>
+          <a href="{esc(links.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>
+          <a href="{esc(links.x)}" target="_blank" rel="noopener">X</a>
+          <a href="{esc(links.email)}">E-Mail</a>
         </div>
         """,
         unsafe_allow_html=True,
@@ -166,3 +165,45 @@ def render_rating_summary(summary: RatingSummary) -> None:
                 f'<div class="pw-meta">{esc(label)}</div><div>{stars_html(summary.averages[key])}</div>',
                 unsafe_allow_html=True,
             )
+
+
+def page_href(page: str) -> str:
+    return "?" if page == "start" else "?" + urlencode({"seite": page})
+
+
+def rubrik_href(slug: str) -> str:
+    return "?" + urlencode({"rubrik": slug})
+
+
+def _nav_list(label: str, entries: list[tuple[str, str, bool]], layout: str) -> str:
+    items = []
+    for text, href, active in entries:
+        cls = "pw-nav-link is-active" if active else "pw-nav-link"
+        current = ' aria-current="page"' if active else ""
+        items.append(
+            f'<li><a class="{cls}" href="{esc(href)}" target="_self"{current}>{esc(text)}</a></li>'
+        )
+    return (
+        f'<nav class="pw-nav pw-nav-{layout}" aria-label="{esc(label)}">'
+        f'<div class="pw-nav-label">{esc(label)}</div>'
+        f'<ul>{"".join(items)}</ul></nav>'
+    )
+
+
+def render_navigation(
+    pages: dict[str, str],
+    rubriken,
+    active_page: str | None,
+    active_rubrik: str | None,
+    layout: str = "top",
+) -> None:
+    """Einheitliche Textnavigation für Hauptbereich und Seitenleiste."""
+    page_entries = [(name, page_href(key), key == active_page) for key, name in pages.items()]
+    rubrik_entries = [(r.name, rubrik_href(r.slug), r.slug == active_rubrik) for r in rubriken]
+    st.markdown(
+        f'<div class="pw-navigation pw-navigation-{layout}">'
+        + _nav_list("Übersicht", page_entries, layout)
+        + _nav_list("Rubriken", rubrik_entries, layout)
+        + "</div>",
+        unsafe_allow_html=True,
+    )

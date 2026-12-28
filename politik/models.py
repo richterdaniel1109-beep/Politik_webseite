@@ -27,7 +27,6 @@ class Rubrik:
     slug: str
     name: str
     description: str
-    icon: str = "📁"
 
 
 @dataclass(frozen=True)

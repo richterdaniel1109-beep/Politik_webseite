@@ -10,12 +10,11 @@ import streamlit as st
 from politik.config import APP_NAME, APP_TAGLINE, SAMPLE_LABEL, Settings
 from politik.services import ARTICLE_PARAM, ArticleService, RatingService, detect_base_url
 from politik.ui import pages
-from politik.ui.components import notify_latest, render_header, render_ticker
+from politik.ui.components import notify_latest, render_header, render_navigation, render_ticker
 from politik.ui.styles import inject_css
 
 st.set_page_config(
     page_title=APP_NAME,
-    page_icon="🏛️",
     layout="wide",
     initial_sidebar_state="auto",
     menu_items={"about": f"{APP_NAME} – {APP_TAGLINE}"},
@@ -28,51 +27,46 @@ def load_services() -> tuple[Settings, ArticleService, RatingService]:
     return settings, ArticleService.from_settings(settings), RatingService.from_settings(settings)
 
 
-def sidebar_navigation(service: ArticleService) -> str:
-    with st.sidebar:
-        st.markdown(f"### 🏛️ {APP_NAME}")
-        keys = list(pages.PAGES)
-        current = st.session_state.get("pw_page", "start")
-        page = st.radio(
-            "Navigation",
-            keys,
-            index=keys.index(current) if current in keys else 0,
-            format_func=lambda k: pages.PAGES[k],
-            label_visibility="collapsed",
-            key="pw_nav",
-        )
-        # Wenn über die Navigation gewechselt wird, einen geöffneten Artikel schließen.
-        if page != current:
-            st.session_state["pw_page"] = page
-            if ARTICLE_PARAM in st.query_params:
-                del st.query_params[ARTICLE_PARAM]
-                st.rerun()
-
-        st.divider()
-        st.markdown("**Rubriken**")
-        for rubrik in service.rubriken():
-            st.markdown(f"- [{rubrik.icon} {rubrik.name}](?rubrik={rubrik.slug})")
-
-        st.divider()
-        st.caption(
-            f"ℹ️ Alle Inhalte sind derzeit **{SAMPLE_LABEL}**. "
-            "Keine Registrierung, kein Newsletter."
-        )
-    return page
-
-
 def main() -> None:
     inject_css()
     settings, service, ratings = load_services()
 
+    slug = st.query_params.get(ARTICLE_PARAM)
+    page = st.query_params.get("seite", "start")
+    if page not in pages.PAGES:
+        page = "start"
+
+    active_page: str | None = page
+    active_rubrik: str | None = None
+    if slug:
+        active_page = None
+        article = service.article_by_slug(slug)
+        if article is not None:
+            active_rubrik = article.rubrik
+    elif "rubrik" in st.query_params:
+        active_page = None
+        active_rubrik = st.query_params.get("rubrik")
+    elif page == "rubriken":
+        rubriken = service.rubriken()
+        active_rubrik = rubriken[0].slug if rubriken else None
+
     render_header(APP_NAME, APP_TAGLINE)
+    rubriken = service.rubriken()
+    render_navigation(pages.PAGES, rubriken, active_page, active_rubrik, layout="top")
+
+    with st.sidebar:
+        st.markdown(f"### {APP_NAME}")
+        render_navigation(pages.PAGES, rubriken, active_page, active_rubrik, layout="side")
+        st.divider()
+        st.caption(
+            f"Alle Inhalte sind derzeit **{SAMPLE_LABEL}**. "
+            "Keine Registrierung, kein Newsletter."
+        )
+
     news = service.news(limit=8)
     render_ticker(news)
     notify_latest(news)
 
-    page = sidebar_navigation(service)
-
-    slug = st.query_params.get(ARTICLE_PARAM)
     if slug:
         article = service.article_by_slug(slug)
         if article is None:
@@ -95,6 +89,5 @@ def main() -> None:
         f"{APP_NAME} · Inhalte: {SAMPLE_LABEL} · Sachlich, neutral, verständlich · "
         "Ohne Registrierung und ohne Newsletter"
     )
-
 
 main()

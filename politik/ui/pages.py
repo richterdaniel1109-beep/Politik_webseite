@@ -72,16 +72,15 @@ def page_rubriken(service: ArticleService, ratings: RatingService) -> None:
     st.subheader("Rubriken")
     rubriken = service.rubriken()
     gewaehlt = st.query_params.get("rubrik")
-    names = {r.slug: f"{r.icon} {r.name}" for r in rubriken}
     slugs = [r.slug for r in rubriken]
     index = slugs.index(gewaehlt) if gewaehlt in slugs else 0
     if not slugs:
         st.info("Keine Rubriken vorhanden.")
         return
-    auswahl = st.radio("Rubrik wählen", slugs, index=index, format_func=lambda s: names[s], horizontal=True)
+    auswahl = slugs[index]
     rubrik = service.rubrik(auswahl)
     if rubrik:
-        st.markdown(f"### {rubrik.icon} {rubrik.name}")
+        st.markdown(f"### {rubrik.name}")
         st.write(rubrik.description)
     _grid(service.articles_by_rubrik(auswahl), service, ratings)
 
@@ -127,7 +126,7 @@ def page_article(article: Article, service: ArticleService, ratings: RatingServi
         meta += f" · Aktualisiert am {c.format_datetime(article.updated_at)}"
     st.caption(meta)
     if article.is_sample:
-        st.info(f"Dieser Inhalt gehört zu den {SAMPLE_LABEL} und dient der Demonstration der Seite.", icon="ℹ️")
+        st.info(f"Dieser Inhalt gehört zu den {SAMPLE_LABEL} und dient der Demonstration der Seite.")
     if article.summary:
         st.markdown(f"**{article.summary}**")
     st.markdown(article.body)
