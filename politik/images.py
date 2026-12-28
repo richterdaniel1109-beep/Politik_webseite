@@ -7,6 +7,7 @@ Regel: Selbst erzeugte Bilder (ki_generiert = true) werden immer mit
 from __future__ import annotations
 
 import html
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from politik.models import Article
@@ -39,8 +40,13 @@ def public_image_src(image: str | None) -> str | None:
     if image.startswith(("http://", "https://", "app/static/")):
         return image
     if image.startswith("/static/"):
+        relative = image.lstrip("/")
+        if not (Path(__file__).resolve().parent.parent / relative).is_file():
+            return None
         return "app" + image
     if image.startswith("static/"):
+        if not (Path(__file__).resolve().parent.parent / image).is_file():
+            return None
         return "app/" + image
     return image
 
