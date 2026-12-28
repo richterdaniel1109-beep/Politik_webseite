@@ -45,7 +45,7 @@ zu politischen Geschehnissen – in einfacher, nüchterner Sprache, faktenbasier
 
 - Texte bleiben sachlich, neutral und in einfacher Sprache. Beispielinhalte sind als **Beispieldaten** gekennzeichnet.
 - Jedes Bild braucht einen Nachweis in den Artikeldaten.
-- **Selbst erzeugte Bilder** müssen klar als KI-generiert gekennzeichnet sein. Dafür gibt es das Feld `ki_generiert`. Ist es `true`, lautet die Bildunterschrift **„Bild: KI-generiert“**. Optional kann in `bild_quelle` das verwendete Werkzeug stehen, dann erscheint es in Klammern.
+- **Selbst erzeugte Bilder** müssen klar als KI-generiert gekennzeichnet sein. Dafür gibt es das Feld `ki_generiert`. Ist es `true`, lautet die Bildunterschrift **„Bild: KI-generiert“**.
 - **Bilder aus dem Netz** behalten ihre Quellenangabe: `bild_quelle`, `bild_lizenz` und, wenn vorhanden, `bild_url_quelle` (Link zur Quellseite). Es dürfen nur Bilder mit passender Lizenz verwendet werden.
 - Die Kennzeichnung gilt überall, wo das Bild erscheint: Aufmacher, Artikelkarten, Artikelseite und Vorschaubild „Nächster Artikel“.
 
@@ -55,7 +55,7 @@ Bildfelder in `data/artikel.json`:
 | --- | --- |
 | `image` | Pfad im Repository, z. B. `static/images/<slug>.jpg`, oder eine https-Adresse |
 | `ki_generiert` | `true`, wenn das Bild selbst erzeugt wurde |
-| `bild_quelle` | Quelle des Bildes; bei KI-Bildern optional das Werkzeug |
+| `bild_quelle` | Quelle eines Bildes aus dem Netz; bei KI-Bildern leer lassen |
 | `bild_lizenz` | Lizenz eines Bildes aus dem Netz |
 | `bild_url_quelle` | Adresse der Quellseite eines Bildes aus dem Netz |
 

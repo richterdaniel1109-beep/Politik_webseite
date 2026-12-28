@@ -62,7 +62,7 @@ class Article:
     is_sample: bool = True
     author: str = "Redaktion"
     image: str | None = None  # URL oder Pfad eines vorhandenen Bildes
-    bild_quelle: str = ""  # Quelle bzw. bei KI-Bildern optional das Werkzeug
+    bild_quelle: str = ""  # Quelle des Bildes
     bild_lizenz: str = ""
     bild_url_quelle: str = ""  # Seite, von der ein Netzbild stammt
     ki_generiert: bool = False

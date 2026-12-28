@@ -28,9 +28,13 @@ def make_article(**overrides) -> Article:
 
 class ImageCaptionTests(unittest.TestCase):
     def test_ai_image_is_labeled(self):
-        article = make_article(image="static/images/test.jpg", ki_generiert=True, bild_quelle="KI-Bildgenerator")
+        article = make_article(image="static/images/test.jpg", ki_generiert=True, bild_quelle="Anderes Werkzeug")
         self.assertTrue(article.ki_generiert)
-        self.assertEqual(image_caption(article), "Bild: KI-generiert (KI-Bildgenerator)")
+        self.assertEqual(image_caption(article), "Bild: KI-generiert")
+        self.assertEqual(
+            image_caption_html(article),
+            '<figcaption class="pw-image-caption">Bild: KI-generiert</figcaption>',
+        )
 
     def test_ai_image_without_tool(self):
         article = make_article(image="static/images/test.jpg", ki_generiert=True)
@@ -57,7 +61,8 @@ class ImageCaptionTests(unittest.TestCase):
             self.assertTrue(article.image, article.slug)
             self.assertTrue((ROOT / article.image).is_file(), article.image)
             self.assertTrue(article.ki_generiert, article.slug)
-            self.assertTrue(image_caption(article).startswith("Bild: KI-generiert"), article.slug)
+            self.assertEqual(image_caption(article), "Bild: KI-generiert", article.slug)
+            self.assertEqual(article.bild_quelle, "", article.slug)
 
     def test_static_path_is_served_by_streamlit(self):
         self.assertEqual(public_image_src("static/images/bundestag-wie-gesetze-entstehen.jpg"), "app/static/images/bundestag-wie-gesetze-entstehen.jpg")

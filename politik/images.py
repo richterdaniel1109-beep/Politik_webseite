@@ -65,9 +65,6 @@ def image_caption(article: Article) -> str:
     if not article.image:
         return ""
     if article.ki_generiert:
-        tool = (article.bild_quelle or "").strip()
-        if tool and tool.casefold() not in {"ki-generiert", "ki", "bild: ki-generiert"}:
-            return f"{AI_CAPTION} ({tool})"
         return AI_CAPTION
     bits = [part.strip() for part in (article.bild_quelle, article.bild_lizenz) if part and part.strip()]
     if bits:
