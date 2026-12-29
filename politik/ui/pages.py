@@ -5,7 +5,10 @@ from __future__ import annotations
 import streamlit as st
 
 from politik.bookmarks import Bookmarks
+from politik import config
 from politik.config import SAMPLE_LABEL
+from politik.privacy import PRIVACY_POLICY
+from politik.ui.promise import render_promise
 from politik.models import RATING_CRITERIA, Article
 from politik.services import ARTICLE_PARAM, ArticleService, RatingService
 from politik.ui import components as c
@@ -17,15 +20,23 @@ PAGES = {
     "meldungen": "Aktuelle Meldungen",
     "erklaerungen": "Erklärungen",
     "rubriken": "Rubriken",
-    "gespeichert": "Gespeichert",
 }
+BOOKMARK_PAGE = {"gespeichert": "Gespeichert"}
+INFO_PAGES = ("ueber", "impressum", "datenschutz")
+
+
+def available_pages() -> dict[str, str]:
+    result = dict(PAGES)
+    if config.FEATURE_BOOKMARKS:
+        result.update(BOOKMARK_PAGE)
+    return result
 
 
 def _grid(articles: list[Article], service: ArticleService, ratings: RatingService, per_row: int = 2) -> None:
     if not articles:
         st.info("Keine Artikel gefunden.")
         return
-    summaries = ratings.summaries([a.slug for a in articles])
+    summaries = ratings.summaries([a.slug for a in articles]) if config.FEATURE_RATINGS and ratings is not None else {}
     for start in range(0, len(articles), per_row):
         cols = st.columns(per_row)
         for col, article in zip(cols, articles[start:start + per_row]):
@@ -79,6 +90,27 @@ def _best_rated_block(service: ArticleService, ratings: RatingService) -> None:
     st.markdown(f'<ol class="pw-rank-list">{"".join(rows)}</ol>', unsafe_allow_html=True)
 
 
+def _explainers_block(service: ArticleService) -> None:
+    articles = sorted(service.articles_by_kind("erklaerung"), key=lambda a: a.published_at, reverse=True)[:4]
+    if not articles:
+        return
+    rows = []
+    for index, article in enumerate(articles, start=1):
+        rows.append(
+            f'<li><span class="pw-rank">{index}</span><div>'
+            f'<a class="pw-aside-headline" href="{c.esc(c.article_href(article.slug))}" target="_self">'
+            f'{c.esc(article.title)}</a>'
+            f'<div class="pw-meta">{c.esc(service.rubrik_name(article.rubrik))} · '
+            f'{c.esc(c.reading_label(article))}</div></div></li>'
+        )
+    st.markdown(
+        '<div class="pw-rail-title">Erklärungen mit Hintergrund</div>'
+        f'<ol class="pw-rank-list">{"".join(rows)}</ol>'
+        '<a class="pw-text-link" href="?seite=erklaerungen" target="_self">Alle Erklärungen</a>',
+        unsafe_allow_html=True,
+    )
+
+
 def page_start(service: ArticleService, ratings: RatingService) -> None:
     articles = sorted(service.articles(), key=lambda a: a.published_at, reverse=True)
     if not articles:
@@ -94,7 +126,10 @@ def page_start(service: ArticleService, ratings: RatingService) -> None:
             _grid(rest, service, ratings)
     with side_col:
         with st.container(key="pw-home-rail"):
-            _best_rated_block(service, ratings)
+            if config.FEATURE_RATINGS and ratings is not None:
+                _best_rated_block(service, ratings)
+            else:
+                _explainers_block(service)
             st.markdown('<div class="pw-rail-title">Aktuelle Meldungen</div>', unsafe_allow_html=True)
             st.caption(f"Alle Meldungen sind derzeit {SAMPLE_LABEL}.")
             c.render_news_list(service.news(limit=5), service.rubrik_name)
@@ -153,6 +188,8 @@ def page_rubriken(service: ArticleService, ratings: RatingService) -> None:
 
 
 def _rating_form(article: Article, ratings: RatingService) -> None:
+    if not config.FEATURE_RATINGS or ratings is None:
+        return
     rated_key = f"rated-{article.slug}"
     if st.session_state.get(rated_key):
         st.success("Danke für Ihre Bewertung!")
@@ -229,11 +266,12 @@ def page_article(article: Article, service: ArticleService, ratings: RatingServi
                 for source in article.sources:
                     st.markdown(f"- {source}")
 
-        st.divider()
-        st.markdown("#### Bewertung")
-        c.render_rating_summary(ratings.summary(article.slug))
-        st.caption("Gesamtsterne = Durchschnitt aus Verständlichkeit, Ausgewogenheit/Neutralität und Faktengehalt.")
-        _rating_form(article, ratings)
+        if config.FEATURE_RATINGS and ratings is not None:
+            st.divider()
+            st.markdown("#### Bewertung")
+            c.render_rating_summary(ratings.summary(article.slug))
+            st.caption("Gesamtsterne = Durchschnitt aus Verständlichkeit, Ausgewogenheit/Neutralität und Faktengehalt.")
+            _rating_form(article, ratings)
 
     with side_col:
         render_article_aside(article, service)
@@ -251,6 +289,9 @@ def page_tag(service: ArticleService, ratings: RatingService, tag: str) -> None:
 
 
 def page_saved(service: ArticleService, ratings: RatingService) -> None:
+    if not config.FEATURE_BOOKMARKS:
+        page_start(service, ratings)
+        return
     st.subheader("Gespeicherte Artikel")
     st.caption(
         "Gespeicherte Artikel bleiben nur während der aktuellen Sitzung erhalten. "
@@ -293,11 +334,16 @@ in einfacher, nüchterner Sprache. Die Erklärungen sind faktenbasiert und neutr
 und enthalten keine eigene Meinung.
 
 - Derzeit werden **Beispieldaten** angezeigt. Automatisches Holen von Artikeln und eine KI-gestützte Aufbereitung sind geplant.
-- Leserinnen und Leser können jeden Artikel nach drei Kriterien bewerten: **Verständlichkeit**, **Ausgewogenheit/Neutralität** und **Faktengehalt/Informationsqualität**.
 - Jeder Artikel hat einen eigenen Link und kann geteilt werden.
-- Es gibt **keine Registrierung** und **keinen Newsletter**.
+- Die Seite speichert keine Nutzerdaten. Es gibt **keine Registrierung**, **keinen Newsletter** und **keine Kommentare**.
         """
     )
+    if config.FEATURE_RATINGS:
+        st.markdown(
+            "Leserinnen und Leser können jeden Artikel nach drei Kriterien bewerten: "
+            "**Verständlichkeit**, **Ausgewogenheit/Neutralität** und **Faktengehalt/Informationsqualität**."
+        )
+    render_promise()
 
 
 def page_impressum() -> None:
@@ -318,18 +364,6 @@ Kontakt: noch nicht angegeben.
 
 
 def page_datenschutz() -> None:
-    st.subheader("Datenschutz")
-    st.info(
-        "Dies ist ein Platzhalter. Eine vollständige Datenschutzerklärung wird ergänzt, "
-        "bevor die Seite öffentlich betrieben wird."
-    )
-    st.markdown(
-        """
-Die Seite verwendet derzeit **keine Registrierung** und **keinen Newsletter**.
-
-Gespeicherte Artikel bleiben nur in der aktuellen Browser-Sitzung erhalten.
-Bewertungen werden ohne Benutzerkonto gespeichert.
-
-Es werden keine Werbe- oder Tracking-Dienste eingebunden.
-        """
-    )
+    with st.container(key="pw-privacy"):
+        st.subheader("Datenschutzerklärung")
+        st.markdown(PRIVACY_POLICY)

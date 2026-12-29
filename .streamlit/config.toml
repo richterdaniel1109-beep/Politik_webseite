@@ -10,6 +10,7 @@ headless = true
 enableStaticServing = true
 
 [browser]
+# Keine Nutzungsstatistiken der Streamlit-Software senden
 gatherUsageStats = false
 
 [client]

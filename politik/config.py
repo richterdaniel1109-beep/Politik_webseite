@@ -19,6 +19,11 @@ APP_TAGLINE = "Aktuelle Meldungen und Zusammenhänge – so aufbereitet, dass du
 # Hinweis, der überall dort erscheint, wo Beispiel-Daten angezeigt werden.
 SAMPLE_LABEL = "Beispieldaten"
 
+# Funktionen, die erst mit einer späteren Registrierung zurückkehren.
+# Solange beide Werte False sind, speichert die Anwendung keine Nutzerdaten.
+FEATURE_BOOKMARKS = False
+FEATURE_RATINGS = False
+
 
 def _secret(name: str) -> str | None:
     """Liest einen Wert aus st.secrets, ohne zu scheitern, wenn keine secrets.toml existiert."""

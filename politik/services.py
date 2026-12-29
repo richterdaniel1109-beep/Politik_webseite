@@ -10,6 +10,7 @@ import os
 from dataclasses import dataclass
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
+from politik import config
 from politik.config import Settings
 from politik.models import Article, NewsItem, Rating, RatingSummary, Rubrik
 from politik.processing import ProcessingPipeline, get_pipeline
@@ -152,14 +153,22 @@ class ArticleService:
 class RatingService:
     """Bewertungen speichern und zusammenfassen."""
 
-    def __init__(self, store: RatingStore) -> None:
+    def __init__(self, store: RatingStore, *, enforce_feature_flag: bool = False) -> None:
         self.store = store
+        self.enforce_feature_flag = enforce_feature_flag
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "RatingService":
-        return cls(get_rating_store(settings.storage_backend, settings.storage_path))
+        if not config.FEATURE_RATINGS:
+            raise RuntimeError("Bewertungen sind deaktiviert.")
+        return cls(
+            get_rating_store(settings.storage_backend, settings.storage_path),
+            enforce_feature_flag=True,
+        )
 
     def rate(self, slug: str, verstaendlichkeit: int, neutralitaet: int, faktengehalt: int) -> Rating:
+        if self.enforce_feature_flag and not config.FEATURE_RATINGS:
+            raise RuntimeError("Bewertungen sind deaktiviert.")
         rating = Rating(
             article_slug=slug,
             verstaendlichkeit=int(verstaendlichkeit),

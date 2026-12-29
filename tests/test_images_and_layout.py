@@ -66,7 +66,7 @@ class ImageCaptionTests(unittest.TestCase):
 
     def test_static_path_is_served_by_streamlit(self):
         self.assertEqual(public_image_src("static/images/bundestag-wie-gesetze-entstehen.jpg"), "app/static/images/bundestag-wie-gesetze-entstehen.jpg")
-        self.assertEqual(public_image_src("https://example.org/a.jpg"), "https://example.org/a.jpg")
+        self.assertIsNone(public_image_src("https://example.org/a.jpg"))
         self.assertIsNone(public_image_src("javascript:alert(1)"))
         self.assertIsNone(public_image_src("static/images/fehlt.jpg"))
 

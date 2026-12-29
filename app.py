@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import streamlit as st
 
+from politik import config
 from politik.config import APP_NAME, APP_TAGLINE, SAMPLE_LABEL, Settings
 from politik.services import ARTICLE_PARAM, ArticleService, RatingService, detect_base_url
 from politik.ui import pages
 from politik.ui.components import notify_latest, render_header, render_navigation, render_ticker
+from politik.ui.promise import render_promise_band
 from politik.ui.browser import install_browser_bridge
 from politik.ui.styles import inject_css
 
@@ -23,22 +25,24 @@ st.set_page_config(
 
 
 @st.cache_resource(show_spinner=False)
-def load_services() -> tuple[Settings, ArticleService, RatingService]:
+def load_services(ratings_enabled: bool = False) -> tuple[Settings, ArticleService, RatingService | None]:
     settings = Settings.load()
-    return settings, ArticleService.from_settings(settings), RatingService.from_settings(settings)
+    ratings = RatingService.from_settings(settings) if ratings_enabled and config.FEATURE_RATINGS else None
+    return settings, ArticleService.from_settings(settings), ratings
 
 
 def main() -> None:
     inject_css()
     install_browser_bridge()
-    settings, service, ratings = load_services()
+    settings, service, ratings = load_services(config.FEATURE_RATINGS)
 
     slug = st.query_params.get(ARTICLE_PARAM)
     page = st.query_params.get("seite", "start")
-    if page not in pages.PAGES:
+    navigation = pages.available_pages()
+    if page not in navigation and page not in pages.INFO_PAGES:
         page = "start"
 
-    active_page: str | None = page
+    active_page: str | None = None if page in pages.INFO_PAGES else page
     active_rubrik: str | None = None
     if slug:
         active_page = None
@@ -57,8 +61,9 @@ def main() -> None:
         active_rubrik = rubriken[0].slug if rubriken else None
 
     render_header(APP_NAME, APP_TAGLINE)
+    render_promise_band()
     rubriken = service.rubriken()
-    render_navigation(pages.PAGES, rubriken, active_page, active_rubrik, layout="top")
+    render_navigation(navigation, rubriken, active_page, active_rubrik, layout="top")
 
     with st.sidebar:
         st.markdown(f"### {APP_NAME}")
@@ -75,7 +80,7 @@ def main() -> None:
             if suchbegriff.strip():
                 st.query_params["suche"] = suchbegriff.strip()
             st.rerun()
-        render_navigation(pages.PAGES, rubriken, active_page, active_rubrik, layout="side")
+        render_navigation(navigation, rubriken, active_page, active_rubrik, layout="side")
         st.divider()
         st.caption(
             f"Alle Inhalte sind derzeit **{SAMPLE_LABEL}**. "
@@ -104,7 +109,7 @@ def main() -> None:
         pages.page_erklaerungen(service, ratings)
     elif page == "rubriken":
         pages.page_rubriken(service, ratings)
-    elif page == "gespeichert":
+    elif page == "gespeichert" and config.FEATURE_BOOKMARKS:
         pages.page_saved(service, ratings)
     elif page == "ueber":
         pages.page_about()
@@ -123,7 +128,7 @@ def main() -> None:
         f'<a href="?seite=impressum" target="_self">Impressum</a>'
         f'<a href="?seite=datenschutz" target="_self">Datenschutz</a>'
         f'</nav>'
-        f'<div class="pw-footer-note">Ohne Registrierung und ohne Newsletter</div>'
+        f'<div class="pw-footer-note"><strong>Unser Versprechen:</strong> Alle Artikel kostenlos und ohne Werbung. Ohne Registrierung und ohne Newsletter.</div>'
         f'</footer>',
         unsafe_allow_html=True,
     )

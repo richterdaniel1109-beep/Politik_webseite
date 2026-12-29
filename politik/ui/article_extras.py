@@ -6,6 +6,7 @@ from urllib.parse import urlencode, urlsplit
 
 import streamlit as st
 
+from politik import config
 from politik.bookmarks import Bookmarks
 from politik.models import Article
 from politik.services import ArticleService, article_url, share_links
@@ -37,19 +38,21 @@ def _safe_image(image: str | None) -> str | None:
 
 
 def render_article_actions(article: Article, base_url: str) -> None:
-    bookmarks = Bookmarks(st.session_state)
-    saved = bookmarks.contains(article.slug)
+    bookmarks = Bookmarks(st.session_state) if config.FEATURE_BOOKMARKS else None
+    saved = bookmarks.contains(article.slug) if bookmarks is not None else False
 
     def toggle() -> None:
-        Bookmarks(st.session_state).toggle(article.slug)
+        if config.FEATURE_BOOKMARKS:
+            Bookmarks(st.session_state).toggle(article.slug)
 
     with st.container(key="pw-article-actions", horizontal=True, gap="small", wrap=True):
-        with st.container(key="pw-bookmark", width="content"):
-            st.button(
-                "Gespeichert" if saved else "Speichern",
-                key=f"bookmark-{article.slug}",
-                on_click=toggle,
-            )
+        if config.FEATURE_BOOKMARKS:
+            with st.container(key="pw-bookmark", width="content"):
+                st.button(
+                    "Gespeichert" if saved else "Speichern",
+                    key=f"bookmark-{article.slug}",
+                    on_click=toggle,
+                )
         with st.container(key="pw-share", width="content"):
             with st.popover("Teilen", key=f"share-{article.slug}"):
                 st.markdown("**Artikel teilen**")

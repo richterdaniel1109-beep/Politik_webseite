@@ -37,7 +37,10 @@ def public_image_src(image: str | None) -> str | None:
     image = safe_image(image)
     if not image:
         return None
-    if image.startswith(("http://", "https://", "app/static/")):
+    if image.startswith(("http://", "https://")):
+        # Aus Datenschutzgründen lädt die Anwendung keine Bilder direkt von fremden Servern.
+        return None
+    if image.startswith("app/static/"):
         return image
     if image.startswith("/static/"):
         relative = image.lstrip("/")

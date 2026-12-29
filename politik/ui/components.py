@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 
 import streamlit as st
 
+from politik import config
 from politik.config import SAMPLE_LABEL
 from politik.images import image_alt, image_caption_html, public_image_src
 from politik.models import RATING_CRITERIA, Article, NewsItem, RatingSummary, reading_minutes
@@ -138,6 +139,13 @@ def card_image_html(article: Article) -> str:
 
 
 def render_article_card(article: Article, rubrik_name: str, summary: RatingSummary | None) -> None:
+    rating_html = ""
+    if config.FEATURE_RATINGS:
+        count = f" · {summary.count} Bewertung(en)" if summary and summary.count else ""
+        rating_html = (
+            '<div style="margin-top:.45rem">' + stars_html(summary.overall if summary else None)
+            + f'<span class="pw-meta">{count}</span></div>'
+        )
     with st.container(border=True):
         st.markdown(
             f"""
@@ -149,9 +157,7 @@ def render_article_card(article: Article, rubrik_name: str, summary: RatingSumma
             </div>
             <div class="pw-card-title"><a href="{esc(article_href(article.slug))}" target="_self">{esc(article.title)}</a></div>
             <div>{esc(article.summary)}</div>
-            <div style="margin-top:.45rem">{stars_html(summary.overall if summary else None)}
-              <span class="pw-meta">{f" · {summary.count} Bewertung(en)" if summary and summary.count else ""}</span>
-            </div>
+            {rating_html}
             """,
             unsafe_allow_html=True,
         )
@@ -164,9 +170,9 @@ def render_share(links: ShareLinks) -> None:
     st.markdown(
         f"""
         <div class="pw-share">
-          <a href="{esc(links.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>
-          <a href="{esc(links.x)}" target="_blank" rel="noopener">X</a>
-          <a href="{esc(links.email)}">E-Mail</a>
+          <a href="{esc(links.whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a href="{esc(links.x)}" target="_blank" rel="noopener noreferrer">X</a>
+          <a href="{esc(links.email)}" rel="noreferrer">E-Mail</a>
         </div>
         """,
         unsafe_allow_html=True,
